@@ -1,0 +1,76 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: gateway-metrics-consumer
+  # With no explicitly active profile the service behaves like local: H2 storage, Kafka off.
+  profiles:
+    default: local
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    serialization:
+      write-dates-as-timestamps: false
+  datasource:
+    url: "jdbc:h2:file:./data/analytics;MODE=MySQL;AUTO_SERVER=TRUE"
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      pool-name: analytics-h2
+      maximum-pool-size: 5
+      connection-timeout: 5000
+  kafka:
+    # Only used when gateway.kafka.enabled=true; the listener beans and topic admin
+    # are conditional on that flag.
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      # Keep false here so the auto-configured KafkaAdmin never contacts a broker
+      # while Kafka is disabled. KafkaTopicConfiguration enables its own admin.
+      auto-create: false
+      fail-fast: false
+    consumer:
+      group-id: ${GATEWAY_KAFKA_GROUP_ID:agent-gateway-metrics-consumer}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+      concurrency: ${GATEWAY_KAFKA_CONCURRENCY:1}
+
+gateway:
+  internal-token: ${GATEWAY_INTERNAL_TOKEN:dev-internal-token}
+  admin-token: ${GATEWAY_ADMIN_TOKEN:dev-admin-token}
+  storage:
+    mode: h2
+    clickhouse:
+      url: ${CLICKHOUSE_URL:http://localhost:8123}
+      database: ${CLICKHOUSE_DATABASE:agent_gateway}
+      username: ${CLICKHOUSE_USER:default}
+      password: ${CLICKHOUSE_PASSWORD:}
+      connect-timeout: 3s
+      request-timeout: 10s
+  kafka:
+    enabled: false
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    usage-topic: ${GATEWAY_KAFKA_USAGE_TOPIC:agent-gateway-usage}
+    audit-topic: ${GATEWAY_KAFKA_AUDIT_TOPIC:agent-gateway-audit}
+    group-id: ${GATEWAY_KAFKA_GROUP_ID:agent-gateway-metrics-consumer}
+    concurrency: ${GATEWAY_KAFKA_CONCURRENCY:1}
+    partitions: 1
+    replicas: 1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    io.agentgateway: INFO

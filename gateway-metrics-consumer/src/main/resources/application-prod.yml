@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: "${GATEWAY_DB_URL:jdbc:h2:file:./data/analytics;MODE=MySQL;AUTO_SERVER=TRUE}"
+    username: ${GATEWAY_DB_USER:sa}
+    password: ${GATEWAY_DB_PASSWORD:}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      auto-create: true
+
+gateway:
+  internal-token: ${GATEWAY_INTERNAL_TOKEN:dev-internal-token}
+  admin-token: ${GATEWAY_ADMIN_TOKEN:dev-admin-token}
+  storage:
+    mode: ${GATEWAY_STORAGE_MODE:clickhouse}
+    clickhouse:
+      url: ${CLICKHOUSE_URL:http://localhost:8123}
+      database: ${CLICKHOUSE_DATABASE:agent_gateway}
+      username: ${CLICKHOUSE_USER:default}
+      password: ${CLICKHOUSE_PASSWORD:}
+      connect-timeout: ${CLICKHOUSE_CONNECT_TIMEOUT:3s}
+      request-timeout: ${CLICKHOUSE_REQUEST_TIMEOUT:10s}
+  kafka:
+    enabled: ${GATEWAY_KAFKA_ENABLED:true}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    usage-topic: ${GATEWAY_KAFKA_USAGE_TOPIC:agent-gateway-usage}
+    audit-topic: ${GATEWAY_KAFKA_AUDIT_TOPIC:agent-gateway-audit}
+    group-id: ${GATEWAY_KAFKA_GROUP_ID:agent-gateway-metrics-consumer}
+    concurrency: ${GATEWAY_KAFKA_CONCURRENCY:1}
+
+logging:
+  level:
+    io.agentgateway: INFO

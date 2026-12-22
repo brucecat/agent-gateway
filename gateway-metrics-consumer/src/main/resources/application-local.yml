@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: "${GATEWAY_H2_URL:jdbc:h2:file:./data/analytics;MODE=MySQL;AUTO_SERVER=TRUE}"
+    username: sa
+    password: ""
+  kafka:
+    admin:
+      auto-create: false
+
+gateway:
+  storage:
+    mode: h2
+  kafka:
+    enabled: false
+
+logging:
+  level:
+    io.agentgateway: DEBUG
