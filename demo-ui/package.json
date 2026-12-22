@@ -1,0 +1,10 @@
+{
+  "name": "agent-gateway-demo-ui",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Dependency-free local console for Agent Gateway",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
