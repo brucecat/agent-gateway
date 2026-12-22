@@ -37,8 +37,23 @@ node demo-ui/server.mjs
 | `CONSUMER_URL` | `http://127.0.0.1:8082` | 指标消费/查询 |
 | `MOCK_UPSTREAM_URL` | `http://127.0.0.1:8089` | Mock 上游 |
 | `DEMO_ADMIN_TOKEN` | `dev-admin-token` | 查询 `/analytics` 和 `/admin` 时附加 |
+| `DEMO_ENVIRONMENT` | `本地演示环境` | 页头环境名称 |
+| `DEMO_PROFILE` | `local` | 页头 profile 短标签 |
+| `DEMO_DETAIL` | `H2 · HTTP events · Mock upstreams` | 页头 profile 详情 |
+| `DEMO_NOTE` | 生产 profile 可切换说明 | 页头环境说明 |
+| `DEMO_FOOTER` | Local profile 说明 | 页脚运行模式说明 |
 
 后端都在默认端口时不需要设置任何变量。如果使用 Docker Compose，也可以继续使用默认映射；若改了宿主端口，用上面的变量指定即可。
+
+当后端使用远端 MySQL/Redis 时，可以只改 `DEMO_*` 环境变量，让页头准确显示当前运行方式；这些变量不会改变代理目标：
+
+```bash
+DEMO_ENVIRONMENT='公共 Docker 环境' \
+DEMO_PROFILE='remote' \
+DEMO_DETAIL='MySQL 8.4 · Redis 7 · Consumer H2 · HTTP events' \
+DEMO_FOOTER='MySQL/Redis 已迁移到公共 Docker；Consumer 使用本地 H2，事件走 HTTP。' \
+node demo-ui/server.mjs
+```
 
 ## 页面功能
 

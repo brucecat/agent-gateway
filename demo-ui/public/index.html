@@ -35,7 +35,7 @@
       <div class="hero-copy">
         <div class="eyebrow">MULTI-TENANT AGENT INFRASTRUCTURE</div>
         <h1>一个入口，管住 Agent 的<br><em>流量、额度与链路。</em></h1>
-        <p>本地模式已连接 4 个 Spring Boot 服务。页面直接调用真实数据面，展示租户鉴权、配额、SSE 流式响应与异步用量链路。</p>
+        <p>当前已连接 4 个 Spring Boot 服务。页面直接调用真实数据面，展示租户鉴权、配额、SSE 流式响应与异步用量链路。</p>
         <div class="flow-rail" aria-label="本地请求路径">
           <span class="flow-node flow-browser">Browser</span>
           <span class="flow-arrow">→</span>
@@ -49,19 +49,19 @@
       <div class="hero-panel">
         <div class="hero-panel-top">
           <span class="live-dot" aria-hidden="true"></span>
-          <span>本地演示环境</span>
+          <span id="runtime-environment">本地演示环境</span>
         </div>
         <div class="hero-stat">
           <span class="hero-stat-label">Profile</span>
-          <strong>local</strong>
-          <small>H2 · HTTP events · Mock upstreams</small>
+          <strong id="runtime-profile">local</strong>
+          <small id="runtime-detail">H2 · HTTP events · Mock upstreams</small>
         </div>
         <div class="hero-stat-row">
           <div><span>租户</span><strong>2</strong></div>
           <div><span>Agent</span><strong>6</strong></div>
           <div><span>模型</span><strong>3</strong></div>
         </div>
-        <div class="hero-panel-note">生产 profile 可切换 MySQL 8.4、Redis 7、Kafka、ClickHouse 与 APISIX 边缘。</div>
+        <div class="hero-panel-note" id="runtime-note">生产 profile 可切换 MySQL 8.4、Redis 7、Kafka、ClickHouse 与 APISIX 边缘。</div>
       </div>
     </section>
 
@@ -118,7 +118,7 @@
             </div>
             <div class="form-meta">
               <span id="tenant-note" class="tenant-note"></span>
-              <span class="note">X-Mock-Fault 只在本地 profile 生效</span>
+              <span class="note">X-Mock-Fault 仅在演示环境开启时生效</span>
             </div>
             <div class="form-actions">
               <button id="agent-send" type="submit" class="button button-primary">
@@ -248,7 +248,7 @@
     </section>
 
     <footer class="footer">
-      <span>Local profile：H2 + HTTP ingest。生产 profile：MySQL · Redis · Kafka · ClickHouse · APISIX。</span>
+      <span id="runtime-footer">Local profile：H2 + HTTP ingest。生产 profile：MySQL · Redis · Kafka · ClickHouse · APISIX。</span>
       <span><a href="https://github.com/brucecat/agent-gateway" target="_blank" rel="noreferrer">GitHub</a><i>·</i><a href="https://github.com/brucecat/agent-gateway/blob/main/README.md" target="_blank" rel="noreferrer">README</a><i>·</i><a href="https://github.com/brucecat/agent-gateway/blob/main/docs/verification.md" target="_blank" rel="noreferrer">验证记录</a></span>
     </footer>
   </main>

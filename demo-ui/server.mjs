@@ -23,6 +23,13 @@ const targets = {
   mockUpstreams: process.env.MOCK_UPSTREAM_URL || 'http://127.0.0.1:8089',
 };
 const adminToken = process.env.DEMO_ADMIN_TOKEN || 'dev-admin-token';
+const runtimeMeta = {
+  environment: process.env.DEMO_ENVIRONMENT || '本地演示环境',
+  profile: process.env.DEMO_PROFILE || 'local',
+  detail: process.env.DEMO_DETAIL || 'H2 · HTTP events · Mock upstreams',
+  note: process.env.DEMO_NOTE || '生产 profile 可切换 MySQL 8.4、Redis 7、Kafka、ClickHouse 与 APISIX 边缘。',
+  footer: process.env.DEMO_FOOTER || 'Local profile：H2 + HTTP ingest。生产 profile：MySQL · Redis · Kafka · ClickHouse · APISIX。',
+};
 
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -71,7 +78,10 @@ async function health(req, res) {
     checkHealth('consumer', targets.consumer),
     checkHealth('mockUpstreams', targets.mockUpstreams),
   ]);
-  sendJson(res, 200, Object.fromEntries(checks.map((check) => [check.name, check])));
+  sendJson(res, 200, {
+    ...Object.fromEntries(checks.map((check) => [check.name, check])),
+    meta: runtimeMeta,
+  });
 }
 
 async function serveStatic(req, res) {

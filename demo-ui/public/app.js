@@ -73,6 +73,11 @@ const dom = {
   usageList: $('#usage-list'),
   auditList: $('#audit-list'),
   usageRefresh: $('#usage-refresh'),
+  runtimeEnvironment: $('#runtime-environment'),
+  runtimeProfile: $('#runtime-profile'),
+  runtimeDetail: $('#runtime-detail'),
+  runtimeNote: $('#runtime-note'),
+  runtimeFooter: $('#runtime-footer'),
 };
 
 function authHeaders(extra = {}) {
@@ -603,6 +608,7 @@ async function refreshHealth() {
   try {
     const response = await fetch('/api/health', { cache: 'no-store' });
     const data = await response.json();
+    applyRuntimeMeta(data.meta);
     for (const chip of chips) {
       const service = chip.dataset.service;
       const info = data[service];
@@ -618,6 +624,15 @@ async function refreshHealth() {
       chip.title = 'Demo UI 代理不可用';
     }
   }
+}
+
+function applyRuntimeMeta(meta) {
+  if (!meta) return;
+  if (meta.environment) dom.runtimeEnvironment.textContent = meta.environment;
+  if (meta.profile) dom.runtimeProfile.textContent = meta.profile;
+  if (meta.detail) dom.runtimeDetail.textContent = meta.detail;
+  if (meta.note) dom.runtimeNote.textContent = meta.note;
+  if (meta.footer) dom.runtimeFooter.textContent = meta.footer;
 }
 
 function setMode(mode) {
