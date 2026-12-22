@@ -50,8 +50,8 @@ node demo-ui/server.mjs
 ```bash
 DEMO_ENVIRONMENT='公共 Docker 环境' \
 DEMO_PROFILE='remote' \
-DEMO_DETAIL='MySQL 8.4 · Redis 7 · Consumer H2 · HTTP events' \
-DEMO_FOOTER='MySQL/Redis 已迁移到公共 Docker；Consumer 使用本地 H2，事件走 HTTP。' \
+DEMO_DETAIL='MySQL 8.4 · Redis 7 · Kafka · Consumer H2' \
+DEMO_FOOTER='MySQL/Redis/Kafka 已迁移到公共 Docker；Consumer 使用本地 H2。' \
 node demo-ui/server.mjs
 ```
 
