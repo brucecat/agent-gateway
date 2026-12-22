@@ -1,0 +1,262 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-agent_gateway}
+      MYSQL_USER: ${MYSQL_USER:-agent_gateway}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-agent_gateway}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.14
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "${ZOOKEEPER_PORT:-2181}:2181"
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-log:/var/lib/zookeeper/log
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.14
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:19092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:${KAFKA_PORT:-9092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports:
+      - "${KAFKA_PORT:-9092}:19092"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:29092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.12
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DATABASE:-agent_gateway}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+    ports:
+      - "${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+      - "${CLICKHOUSE_NATIVE_PORT:-9000}:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./gateway-metrics-consumer/src/main/resources/clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user \"$$CLICKHOUSE_USER\" --password \"$$CLICKHOUSE_PASSWORD\" --query 'SELECT 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.18
+    command:
+      - /usr/local/bin/etcd
+      - --name=etcd
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd:2379
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/etcdctl", "--endpoints=http://127.0.0.1:2379", "endpoint", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  apisix:
+    image: apache/apisix:3.13.0-debian
+    depends_on:
+      etcd:
+        condition: service_healthy
+    volumes:
+      - ./deploy/apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+    ports:
+      - "${APISIX_PORT:-9080}:9080"
+      - "${APISIX_ADMIN_PORT:-9180}:9180"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9180'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  mock-upstreams:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: gateway-mock-upstreams
+        JAR: gateway-mock-upstreams-1.0.0.jar
+    ports:
+      - "${MOCK_PORT:-8089}:8089"
+
+  control-plane:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: gateway-control-plane
+        JAR: gateway-control-plane-1.0.0.jar
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      apisix:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8081
+      DB_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-agent_gateway}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false"
+      DB_USERNAME: ${MYSQL_USER:-agent_gateway}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-agent_gateway}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      GATEWAY_REDIS_ENABLED: "true"
+      GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:-dev-admin-token}
+      GATEWAY_INTERNAL_TOKEN: ${GATEWAY_INTERNAL_TOKEN:-dev-internal-token}
+      GATEWAY_DEMO_SEED: ${GATEWAY_DEMO_SEED:-true}
+      GATEWAY_DEMO_UPSTREAM_BASE_URL: http://mock-upstreams:8089
+      GATEWAY_APISIX_ENABLED: "true"
+      GATEWAY_APISIX_ADMIN_URL: http://apisix:9180
+      GATEWAY_APISIX_ADMIN_KEY: edge-admin-key
+      GATEWAY_APISIX_DATA_PLANE_NODES: data-plane:8080
+    ports:
+      - "${CONTROL_PORT:-8081}:8081"
+
+  data-plane:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: gateway-data-plane
+        JAR: gateway-data-plane-1.0.0.jar
+    depends_on:
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      control-plane:
+        condition: service_started
+      metrics-consumer:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8080
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      GATEWAY_REDIS_ENABLED: "true"
+      CONTROL_PLANE_URL: http://control-plane:8081
+      GATEWAY_INTERNAL_TOKEN: ${GATEWAY_INTERNAL_TOKEN:-dev-internal-token}
+      GATEWAY_EVENTS_MODE: kafka
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      GATEWAY_EVENTS_HTTP_URL: http://metrics-consumer:8082
+      GATEWAY_CONFIG_CACHE_FILE: /app/data/config-cache.json
+      GATEWAY_SPOOL_DIR: /app/data/spool
+      GATEWAY_REQUIRE_HTTPS: ${GATEWAY_REQUIRE_HTTPS:-false}
+      GATEWAY_TRUST_FORWARDED_HEADERS: ${GATEWAY_TRUST_FORWARDED_HEADERS:-false}
+      GATEWAY_ALLOW_MOCK_HEADERS: ${GATEWAY_ALLOW_MOCK_HEADERS:-true}
+      GATEWAY_HITL_URL: http://mock-upstreams:8089/hitl/review
+    volumes:
+      - data-plane-data:/app/data
+    ports:
+      - "${DATA_PORT:-8080}:8080"
+
+  metrics-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: gateway-metrics-consumer
+        JAR: gateway-metrics-consumer-1.0.0.jar
+    depends_on:
+      kafka:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8082
+      GATEWAY_STORAGE_MODE: clickhouse
+      GATEWAY_KAFKA_ENABLED: "true"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-agent_gateway}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+      GATEWAY_INTERNAL_TOKEN: ${GATEWAY_INTERNAL_TOKEN:-dev-internal-token}
+      GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:-dev-admin-token}
+    ports:
+      - "${CONSUMER_PORT:-8082}:8082"
+
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    depends_on:
+      - control-plane
+      - data-plane
+      - metrics-consumer
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+
+  grafana:
+    image: grafana/grafana:10.1.0
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+
+volumes:
+  mysql-data:
+  redis-data:
+  zookeeper-data:
+  zookeeper-log:
+  clickhouse-data:
+  data-plane-data:
+  prometheus-data:
+  grafana-data:

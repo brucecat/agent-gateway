@@ -1,0 +1,12 @@
+.git
+.gitignore
+.runtime
+data
+**/target
+*.log
+*.iml
+.idea
+.vscode
+.env
+.env.*
+*.local.yml
