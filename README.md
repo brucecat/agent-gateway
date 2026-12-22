@@ -104,6 +104,29 @@ java -jar gateway-data-plane/target/gateway-data-plane-1.0.0.jar
 
 启动后访问 `http://localhost:8080`（无 APISIX 边缘时直连数据面）。控制面启动时会建表、写入全局策略和演示路由/租户/密钥。
 
+### 本地演示控制台
+
+仓库带有一个不依赖 npm 包的本地操作台，直接调用真实后端，适合在浏览器里看网关的鉴权、配额、SSE、工具授权与异步用量链路。Node 20+ 即可：
+
+```bash
+node demo-ui/server.mjs
+
+# 浏览器打开
+http://127.0.0.1:4173
+```
+
+![本地演示控制台](docs/assets/local-console.png)
+
+控制台通过同源代理连接本机 `8080`（数据面）、`8081`（控制面）和 `8082`（指标消费），因此不需要修改后端 CORS。支持：
+
+- Agent JSON / SSE 流式请求、输入和模型切换；
+- 故障注入（`agent-5xx`、`agent-timeout`、`stream-error`）；
+- 工具调用，实时看到 200 / 403 / HITL 等结果；
+- 配额透视、最近请求、最近审计；
+- 4 个后端服务在线状态检查。
+
+不依赖前端构建工具；若端口被占用，可用 `DEMO_UI_PORT=5173 node demo-ui/server.mjs`。更细的代理映射和环境变量见 [demo-ui/README.md](demo-ui/README.md)。
+
 ### 演示租户和密钥
 
 `gateway.demo.seed=true` 时会写入以下公开演示数据，仅用于本地/演示；生产 profile 默认关闭 seed。
@@ -312,6 +335,7 @@ gateway-control-plane     控制面（Spring MVC + JPA + Flyway + Redis + APISIX
 gateway-data-plane        数据面（Spring WebFlux + Reactor Netty + Redis Lua）
 gateway-metrics-consumer  消费端（Kafka + ClickHouse/H2 + 查询 API）
 gateway-mock-upstreams    Agent/Tool/LLM/HITL Mock
+demo-ui/                  本地演示控制台（无依赖 Node 代理 + 原生 HTML/CSS/JS）
 deploy/                   APISIX / Prometheus / Grafana 配置
 scripts/                  E2E 与 WebSocket smoke
 docs/                     架构、API、运维、验证记录

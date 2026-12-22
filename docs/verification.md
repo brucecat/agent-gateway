@@ -71,6 +71,17 @@ BASE_URL=ws://localhost:9080 java scripts/WebSocketSmoke.java
 
 两边均输出 `WEBSOCKET_SMOKE_OK frames=13 usage_frame=true`。
 
+### 2.3 本地演示控制台（demo-ui）
+
+在本机 `local` profile 起四个后端后，运行 `node demo-ui/server.mjs`，通过 Chrome 打开 `http://127.0.0.1:4173` 实际操作：
+
+- 页面状态灯显示 Data Plane / Control Plane / Consumer / Mock 四个服务均在线；
+- 点击 Agent JSON 请求：返回 `200 OK`，Agent 回答展示在响应区，同时显示 42 tokens、路由 `agent:support-bot:1` 和 trace；
+- 切到 SSE 模式：流式响应完成后显示正文、`200 OK`、SSE、耗时和 usage；
+- 工具调用默认 `ops-bot / delete_account`：返回 200 与删除结果；高风险工具成功调用后，刷新审计可在最近审计看到 `CRITICAL` 级别的 `TOOL_CALL` 记录；
+- 配额面板随请求更新，最近请求列表过滤掉页面自身的 `/v1/quota/info` 轮询事件；
+- 页面截图保存在 [assets/local-console.png](assets/local-console.png)。
+
 ## 3. 真实依赖联调
 
 以下组件全部用本机 Docker 容器真实启动（非测试替身），运行数据面/控制面/消费端的 `prod` profile：
