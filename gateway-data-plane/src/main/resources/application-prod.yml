@@ -1,0 +1,9 @@
+gateway:
+  redis-enabled: ${GATEWAY_REDIS_ENABLED:true}
+  events:
+    mode: ${GATEWAY_EVENTS_MODE:kafka}
+  security:
+    require-https: ${GATEWAY_REQUIRE_HTTPS:true}
+    trust-forwarded-headers: ${GATEWAY_TRUST_FORWARDED_HEADERS:true}
+  demo:
+    allow-mock-headers: ${GATEWAY_ALLOW_MOCK_HEADERS:false}

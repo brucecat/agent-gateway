@@ -1,0 +1,89 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: gateway-data-plane
+  profiles:
+    default: local
+  codec:
+    max-in-memory-size: ${GATEWAY_MAX_REQUEST_BYTES:1048576}
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: ${REDIS_TIMEOUT:500ms}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:500ms}
+      repositories:
+        enabled: false
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: never
+  health:
+    redis:
+      enabled: ${GATEWAY_REDIS_ENABLED:false}
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+gateway:
+  internal-token: ${GATEWAY_INTERNAL_TOKEN:dev-internal-token}
+  redis-enabled: ${GATEWAY_REDIS_ENABLED:false}
+  config:
+    control-plane-url: ${CONTROL_PLANE_URL:http://localhost:8081}
+    refresh-interval-ms: ${GATEWAY_CONFIG_REFRESH_MS:2000}
+    cache-file: ${GATEWAY_CONFIG_CACHE_FILE:./data/config-cache.json}
+    redis-key: gateway:config:current
+    request-timeout-ms: ${GATEWAY_CONFIG_TIMEOUT_MS:2000}
+  auth:
+    cache-ttl-seconds: ${GATEWAY_AUTH_CACHE_TTL_SECONDS:300}
+    local-cache-ttl-seconds: ${GATEWAY_AUTH_LOCAL_CACHE_TTL_SECONDS:60}
+    request-timeout-ms: ${GATEWAY_AUTH_TIMEOUT_MS:2000}
+    local-cache-max-entries: 10000
+  security:
+    require-https: ${GATEWAY_REQUIRE_HTTPS:false}
+    trust-forwarded-headers: ${GATEWAY_TRUST_FORWARDED_HEADERS:false}
+    max-request-bytes: ${GATEWAY_MAX_REQUEST_BYTES:1048576}
+  quota:
+    zone: ${GATEWAY_QUOTA_ZONE:Asia/Shanghai}
+  events:
+    mode: ${GATEWAY_EVENTS_MODE:http}
+    http-base-url: ${GATEWAY_EVENTS_HTTP_URL:http://localhost:8082}
+    usage-topic: ${GATEWAY_USAGE_TOPIC:agent-gateway-usage}
+    audit-topic: ${GATEWAY_AUDIT_TOPIC:agent-gateway-audit}
+    spool-dir: ${GATEWAY_SPOOL_DIR:./data/spool}
+    retry-interval-ms: ${GATEWAY_SPOOL_RETRY_MS:5000}
+    http-timeout-ms: ${GATEWAY_EVENTS_TIMEOUT_MS:2000}
+    spool-max-files: ${GATEWAY_SPOOL_MAX_FILES:5000}
+    kafka-bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  demo:
+    allow-mock-headers: ${GATEWAY_ALLOW_MOCK_HEADERS:false}
+  hitl:
+    review-url: ${GATEWAY_HITL_URL:http://localhost:8089/hitl/review}
+  proxy:
+    max-parse-bytes: ${GATEWAY_PROXY_MAX_PARSE_BYTES:4194304}
+    connect-timeout-ms: 3000
+
+logging:
+  level:
+    root: INFO
+    io.agentgateway: INFO

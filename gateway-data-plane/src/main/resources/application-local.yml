@@ -1,0 +1,6 @@
+gateway:
+  redis-enabled: false
+  events:
+    mode: http
+  demo:
+    allow-mock-headers: ${GATEWAY_ALLOW_MOCK_HEADERS:true}
